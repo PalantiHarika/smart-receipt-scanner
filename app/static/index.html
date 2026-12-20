@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Receipt Scanner</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><h1>Smart Receipt Scanner</h1><p>Add a receipt photo, check the details, and see where your money goes.</p></header>
+<main>
+<section class="slip">
+ <label class="pick">Choose a receipt photo<input type="file" id="photo" accept="image/jpeg,image/png"></label>
+ <img id="preview" alt="Your receipt" hidden>
+ <p id="note" role="status"></p>
+ <form id="form" hidden>
+  <label class="f">Shop<input name="shop" required></label>
+  <label class="f">Date<input name="date" type="date" required></label>
+  <label class="f">Total (₹)<input name="total" type="number" step="0.01" min="0.01" required></label>
+  <label class="f">Category<select name="category"><option>Food<option>Groceries<option>Health<option>Travel<option>Shopping<option>Other</select></label>
+  <button id="save">Save expense</button>
+  <details><summary>Text found in the photo</summary><pre id="text"></pre></details>
+ </form>
+</section>
+<section>
+ <div class="two"><div><h2>By month</h2><div id="months"></div></div><div><h2>By category</h2><div id="categories"></div></div></div>
+ <h2>Expenses</h2><div class="scroll" id="list"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),rupees=n=>"₹"+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+async function api(url,options){const r=await fetch(url,options),d=await r.json();if(!r.ok)throw Error(typeof d.detail=="string"?d.detail:"Something went wrong. Try again.");return d}
+$("photo").onchange=async e=>{const file=e.target.files[0];if(!file)return;
+ $("preview").src=URL.createObjectURL(file);$("preview").hidden=false;$("form").hidden=true;$("note").textContent="Reading your receipt…";
+ const body=new FormData();body.append("photo",file);
+ try{const r=await api("/api/scan",{method:"POST",body}),f=$("form").elements;let missing=0;
+  for(const k of["shop","date","total","category"]){f[k].value=r[k]??"";const m=r[k]==null;f[k].classList.toggle("missing",m);missing+=m}
+  $("text").textContent=r.text||"No text found.";$("form").hidden=false;
+  $("note").textContent=missing?"Fill in the highlighted boxes, then save.":"Check the details, then save."}
+ catch(x){$("note").textContent=x.message}e.target.value=""};
+$("form").onsubmit=async e=>{e.preventDefault();$("save").disabled=true;
+ try{await api("/api/expenses",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});
+  $("form").hidden=true;$("preview").hidden=true;$("note").textContent="Expense saved.";await refresh()}
+ catch(x){$("note").textContent=x.message}$("save").disabled=false};
+function bars(id,rows){const box=$(id),max=Math.max(...rows.map(r=>+r.total));box.replaceChildren();if(!rows.length)box.append(el("p","Save a receipt to see this.","soft"));
+ for(const r of rows){const b=el("div",null,"bar"),t=el("div"),i=el("i");t.append(el("span",r.name),el("b",rupees(r.total)));i.style.width=r.total/max*100+"%";b.append(t,i);box.append(b)}}
+async function refresh(){const[list,rep]=await Promise.all([api("/api/expenses"),api("/api/reports")]);bars("months",rep.months);bars("categories",rep.categories);
+ if(!list.length)return $("list").replaceChildren(el("p","No expenses yet. Choose a receipt photo to add your first.","soft"));
+ const t=el("table"),h=t.insertRow();["Date","Shop","Category"].forEach(x=>h.append(el("th",x)));h.append(el("th","Total","n"),el("th"));
+ for(const x of list){const r=t.insertRow();r.append(el("td",x.bought_on),el("td",x.shop),el("td",x.category),el("td",rupees(x.total),"n"));
+  const c=r.insertCell(),b=el("button","Delete","x");b.setAttribute("aria-label","Delete "+x.shop);b.onclick=async()=>{await api("/api/expenses/"+x.id,{method:"DELETE"});refresh()};c.append(b)}
+ $("list").replaceChildren(t)}
+refresh();
+</script></body></html>

@@ -1,2 +1,58 @@
-# smart-receipt-scanner
-Reads the shop, date and total from a receipt photo and tracks spending. Python, OpenCV, Tesseract OCR, FastAPI, PostgreSQL.
+# Smart Receipt Scanner and Expense Tracker
+
+Upload a receipt photo. The app reads the shop, date and total, lets you check them, saves the expense and shows your spending by month and category.
+
+**Built with:** Python, OpenCV, Tesseract OCR, FastAPI, PostgreSQL, HTML, CSS, JavaScript
+
+## Run it on Windows
+
+1. Install [Python](https://www.python.org/downloads/). Tick **Add Python to PATH** in the installer.
+2. Install Tesseract OCR. The [Tesseract documentation](https://tesseract-ocr.github.io/tessdoc/Installation.html) links to the Windows installer. Keep the default folder.
+3. Open Command Prompt in this folder and run:
+
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+4. Open http://127.0.0.1:8000
+
+Expenses are saved in a local SQLite file at first, so you can start without setting up a database.
+
+## Use PostgreSQL
+
+Create a database named `receipts`, then run these in the same Command Prompt:
+
+```
+set DATABASE_URL=postgresql://postgres:yourpassword@localhost:5432/receipts
+uvicorn app.main:app --reload
+```
+
+The table is created automatically. Never put your real password in a file you upload to GitHub.
+
+## Test it
+
+```
+python -m pytest
+```
+
+To measure accuracy on real receipts, add photos to `receipts`, put the correct answers in `receipts/labels.csv`, then run `python evaluate.py`. Photos in that folder are not uploaded to GitHub.
+
+## How it works
+
+| Step | File | What happens |
+|---|---|---|
+| 1. Clean | `app/scanner.py` | Greyscale, straighten, remove specks and shadows, turn black and white |
+| 2. Read | `app/scanner.py` | Tesseract turns the image into text |
+| 3. Pick out details | `app/scanner.py` | Patterns find the date and total. "Grand total" beats "total", and "sub total" is ignored |
+| 4. Check | `app/static/index.html` | You correct anything wrong before it is saved |
+| 5. Save and report | `app/database.py` | SQL adds up spending by month and category |
+
+## Known limits
+
+- Reads printed English receipts. Handwritten bills won't work well.
+- Blurry, crumpled or very tilted photos can give wrong results.
+- The category is guessed from words on the receipt.
+- There is no login, so run it on your own computer only.

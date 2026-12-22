@@ -55,4 +55,21 @@ To measure accuracy on real receipts, add photos to `receipts`, put the correct 
 - Reads printed English receipts. Handwritten bills won't work well.
 - Blurry, crumpled or very tilted photos can give wrong results.
 - The category is guessed from words on the receipt.
-- There is no login, so run it on your own computer only.
+- Single-owner use only. Set RECEIPT_PASSWORD to enable HTTP Basic authentication for every route. Leave the server on loopback. Use HTTPS if connecting remotely.
+
+## Monthly review
+
+Select a month to filter expenses and category totals. The monthly chart keeps all months visible for comparison. Both GET endpoints accept an optional month, e.g. `/api/expenses?month=2024-02` and `/api/reports?month=2024-02`. Invalid months return HTTP 400. Requires Python 3.10+.
+
+## Try reconciliation
+
+Enter a receipt manually for 125.50 on 2026-06-02, then compare example.csv. The cafe transaction matches and the other is missing on a fresh database. Repeated date and amount pairs require review. Statement data is processed in memory. This compares positive INR debits only, without adjusting for posting delays.
+
+## Run locally with Docker
+
+Set RECEIPT_PASSWORD in your environment, then run:
+
+    docker build -t receipt-scanner .
+    docker run --rm -p 127.0.0.1:8000:8000 -e RECEIPT_PASSWORD -v receipts:/data receipt-scanner
+
+Open http://localhost:8000 and sign in as owner. Without that variable the app runs without authentication.

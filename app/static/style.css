@@ -27,3 +27,5 @@ pre{white-space:pre-wrap;font-size:13px;background:#eef6f2;padding:10px}
 th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
 .n{text-align:right;font-variant-numeric:tabular-nums}.soft{color:var(--soft)}
 @media(max-width:820px){main,.two{grid-template-columns:1fr}}
+
+#manual{margin-block:12px} #matches{overflow-wrap:anywhere} #csv{max-width:100%} [hidden]{display:none!important}

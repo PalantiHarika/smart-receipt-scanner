@@ -58,9 +58,18 @@ def remove(expense_id: int):
     run("DELETE FROM expenses WHERE id = ?", (expense_id,))
 
 
-def everything():
+def period(month):
+    if month is None:
+        return "", ()
+    from calendar import monthrange
+    last = monthrange(month.year, month.month)[1]
+    return " WHERE bought_on BETWEEN ? AND ? ", (month.isoformat(), month.replace(day=last).isoformat())
+
+
+def everything(month=None):
+    clause, params = period(month)
     return run("SELECT id, shop, bought_on, total, category FROM expenses "
-               "ORDER BY bought_on DESC, id DESC")
+               + clause + "ORDER BY bought_on DESC, id DESC", params)
 
 
 def by_month():
@@ -69,6 +78,7 @@ def by_month():
                   FROM expenses GROUP BY 1 ORDER BY 1 DESC""")
 
 
-def by_category():
+def by_category(month=None):
+    clause, params = period(month)
     return run("""SELECT category AS name, SUM(total) AS total, COUNT(*) AS receipts
-                  FROM expenses GROUP BY category ORDER BY 2 DESC""")
+                  FROM expenses """ + clause + "GROUP BY category ORDER BY 2 DESC", params)

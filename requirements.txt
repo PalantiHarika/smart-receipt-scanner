@@ -6,3 +6,5 @@ numpy
 pytesseract
 psycopg[binary]
 pytest
+
+httpx

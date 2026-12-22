@@ -6,6 +6,7 @@
 <main>
 <section class="slip">
  <label class="pick">Choose a receipt photo<input type="file" id="photo" accept="image/jpeg,image/png"></label>
+ <button id="manual" type="button">Enter manually</button>
  <img id="preview" alt="Your receipt" hidden>
  <p id="note" role="status"></p>
  <form id="form" hidden>
@@ -18,14 +19,34 @@
  </form>
 </section>
 <section>
+ <label class="f">Filter expenses and categories by month<select id="period"><option value="">All months</option></select></label>
  <div class="two"><div><h2>By month</h2><div id="months"></div></div><div><h2>By category</h2><div id="categories"></div></div></div>
  <h2>Expenses</h2><div class="scroll" id="list"></div>
+ <details><summary>Compare bank transactions</summary>
+ <p>Upload a UTF-8 CSV with reference,date,amount columns. Use YYYY-MM-DD and positive INR amounts. Checks all saved expenses. The statement is not saved.</p>
+ <input id="csv" type="file" accept=".csv" aria-label="Statement CSV"><div id="matches" role="status"></div></details>
 </section>
 </main>
 <script>
 const $=id=>document.getElementById(id),rupees=n=>"₹"+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 async function api(url,options){const r=await fetch(url,options),d=await r.json();if(!r.ok)throw Error(typeof d.detail=="string"?d.detail:"Something went wrong. Try again.");return d}
+$("manual").onclick=()=>{
+ const form=$("form");form.reset();form.hidden=false;
+ form.querySelectorAll(".missing").forEach(el=>el.classList.remove("missing"));
+ $("preview").hidden=true;$("text").textContent="";$("note").textContent="";form.elements.shop.focus()
+};
+$("csv").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const data=new FormData(), box=$("matches");data.append("statement",file);
+ box.textContent="Checking transactions...";
+ try{
+  const rows=await api("/api/reconcile",{method:"POST",body:data});
+  box.replaceChildren();
+  for(const r of rows)box.append(el("p",r.reference+" · "+r.status+(r.expense_ids.length?" · receipt #"+r.expense_ids.join(", #"):"")))
+ }catch(err){box.textContent=err.message}
+ e.target.value=""
+};
 $("photo").onchange=async e=>{const file=e.target.files[0];if(!file)return;
  $("preview").src=URL.createObjectURL(file);$("preview").hidden=false;$("form").hidden=true;$("note").textContent="Reading your receipt…";
  const body=new FormData();body.append("photo",file);
@@ -40,10 +61,21 @@ $("form").onsubmit=async e=>{e.preventDefault();$("save").disabled=true;
  catch(x){$("note").textContent=x.message}$("save").disabled=false};
 function bars(id,rows){const box=$(id),max=Math.max(...rows.map(r=>+r.total));box.replaceChildren();if(!rows.length)box.append(el("p","Save a receipt to see this.","soft"));
  for(const r of rows){const b=el("div",null,"bar"),t=el("div"),i=el("i");t.append(el("span",r.name),el("b",rupees(r.total)));i.style.width=r.total/max*100+"%";b.append(t,i);box.append(b)}}
-async function refresh(){const[list,rep]=await Promise.all([api("/api/expenses"),api("/api/reports")]);bars("months",rep.months);bars("categories",rep.categories);
+$("period").onchange=refresh;
+let request=0;
+async function refresh(){
+ const id=++request, period=$("period"), selected=period.value;
+ const query=selected?"?month="+encodeURIComponent(selected):"";
+ const [list,rep]=await Promise.all([api("/api/expenses"+query),api("/api/reports"+query)]);
+ if(id!==request)return;
+ const months=rep.months.map(row=>row.name);
+ if(selected&&!months.includes(selected)){period.value="";return refresh()}
+ period.replaceChildren(new Option("All months",""),...months.map(m=>new Option(m,m)));
+ period.value=selected;
+ bars("months",rep.months);bars("categories",rep.categories);
  if(!list.length)return $("list").replaceChildren(el("p","No expenses yet. Choose a receipt photo to add your first.","soft"));
- const t=el("table"),h=t.insertRow();["Date","Shop","Category"].forEach(x=>h.append(el("th",x)));h.append(el("th","Total","n"),el("th"));
- for(const x of list){const r=t.insertRow();r.append(el("td",x.bought_on),el("td",x.shop),el("td",x.category),el("td",rupees(x.total),"n"));
+ const t=el("table"),h=t.insertRow();["ID","Date","Shop","Category"].forEach(x=>h.append(el("th",x)));h.append(el("th","Total","n"),el("th"));
+ for(const x of list){const r=t.insertRow();r.append(el("td",x.id),el("td",x.bought_on),el("td",x.shop),el("td",x.category),el("td",rupees(x.total),"n"));
   const c=r.insertCell(),b=el("button","Delete","x");b.setAttribute("aria-label","Delete "+x.shop);b.onclick=async()=>{await api("/api/expenses/"+x.id,{method:"DELETE"});refresh()};c.append(b)}
  $("list").replaceChildren(t)}
 refresh();

@@ -1,8 +1,14 @@
 # Smart Receipt Scanner and Expense Tracker
 
+[Open Receipt reconciliation on GitHub Pages](https://palantiharika.github.io/smart-receipt-scanner/)
+
+Match INR transactions to receipts by date and amount. Import a LedgerCheck statement, add your receipts and resolve ambiguous matches before exporting the report.
+
 Upload a receipt photo. The app reads the shop, date and total, lets you check them, saves the expense and shows your spending by month and category.
 
 **Built with:** Python, OpenCV, Tesseract OCR, FastAPI, PostgreSQL, HTML, CSS, JavaScript
+
+The browser version uses a session-only ledger. It can load a receipt photo with Tesseract.js, accept manual entries, flag missing transactions and export reviewer decisions. The English OCR engine downloads on demand. Keep the same tab open until the review is exported. The Python server below adds persistent storage and monthly spending reports.
 
 ## Run it on Windows
 

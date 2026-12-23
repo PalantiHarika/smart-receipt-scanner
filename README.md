@@ -1,4 +1,8 @@
+![Smart Receipt Scanner](docs/banner.svg)
+
 # Smart Receipt Scanner and Expense Tracker
+
+**[Try the live demo](https://palantiharika.github.io/ai/demos/receipt.html)** · [Portfolio](https://palantiharika.github.io/ai/)
 
 [Open Receipt reconciliation on GitHub Pages](https://palantiharika.github.io/smart-receipt-scanner/)
 
